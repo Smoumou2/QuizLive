@@ -20,7 +20,7 @@ service cloud.firestore {
 
     // ---------- Codes à 6 chiffres -> partie ----------
     match /codes/{code} {
-      allow get: if signedIn();
+      allow get: if true;
       allow create: if isHostUser() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if isHostUser() && resource.data.ownerUid == request.auth.uid;
     }
@@ -35,7 +35,7 @@ service cloud.firestore {
 
       // thème : lisible par les participants
       match /meta/{d} {
-        allow read: if signedIn();
+        allow read: if true;
         allow write: if isGameOwner(g);
       }
       // questions + bonnes réponses : animateur uniquement
@@ -70,8 +70,10 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && aid == string(request.resource.data.q) + '_' + request.auth.uid
           && request.resource.data.at == request.time
-          && request.resource.data.keys().hasOnly(['uid', 'q', 'choice', 'text', 'at'])
+          && request.resource.data.keys().hasOnly(['uid', 'q', 'choice', 'text', 'rt', 'at'])
           && request.resource.data.choice is int
+          && (!('rt' in request.resource.data)
+              || (request.resource.data.rt is int && request.resource.data.rt >= 0))
           && (!('text' in request.resource.data)
               || (request.resource.data.text is string && request.resource.data.text.size() <= 30))
           && exists(/databases/$(database)/documents/games/$(g)/players/$(request.auth.uid))
@@ -80,7 +82,7 @@ service cloud.firestore {
           && gameData(g).state.paused != true
           && gameData(g).state.q == request.resource.data.q
           && (gameData(g).state.durationMs == 0
-              || request.time < gameData(g).state.startedAt + duration.value(gameData(g).state.durationMs + 1500, 'ms'));
+              || request.time < gameData(g).state.startedAt + duration.value(gameData(g).state.durationMs + 3000, 'ms'));
         allow update: if false;
         allow delete: if isGameOwner(g);
       }
